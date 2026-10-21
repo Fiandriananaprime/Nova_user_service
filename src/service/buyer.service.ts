@@ -1,11 +1,29 @@
 import { UserNotFoundError } from "../errorHandler/UserError.js";
 import type { BuyerRepository } from "../repository/buyer.repository.js";
 import type { BuyerPreferences } from "../type/buyer.js";
+import { getFavoriteProductDetails } from "../client/grpc/product.client.js";
 
 export class BuyerService {
     constructor( 
         private readonly buyerRepository: BuyerRepository
     ){}
+
+    async getFavoriteProducts(userId: string) {
+        const productIds = await this.buyerRepository.getFavoriteProductIds(userId);
+        if (productIds.length === 0) return [];
+
+        return getFavoriteProductDetails(productIds);
+    }
+
+    async favoriteProduct(userId: string, productId: string) {
+        await this.buyerRepository.favoriteProduct(userId, productId);
+        return { productId, isFavorite: true };
+    }
+
+    async unfavoriteProduct(userId: string, productId: string) {
+        await this.buyerRepository.unfavoriteProduct(userId, productId);
+        return { productId, isFavorite: false };
+    }
 
     async getBuyerProfile(userId: string) {
         const buyerProfile = await this.buyerRepository.getBuyerProfile(userId);

@@ -37,6 +37,6 @@ export const routes = (app: FastifyInstance) => {
 
     // Routes
     accountRoutes(app, accountController, { prefix: "/api" });
-    internalRoutes(app, userController, { prefix: "/internal" });
+    internalRoutes(app, userController, accountController, { prefix: "/internal" });
     buyerRoutes(app, buyerController,userController, { prefix: "/api/buyer" });
 };

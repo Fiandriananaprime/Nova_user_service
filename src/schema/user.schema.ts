@@ -13,15 +13,14 @@ export const createUserSchema = {
       maxLength: 100,
     },
     email: {
-      type: "string",
-      format: "email",
-      nullable: true,
+      anyOf: [
+        { type: "null" },
+        { type: "string", format: "email" },
+      ],
     },
     phone: {
-      type: "string",
-      minLength: 1,
+      type: ["string", "null"],
       maxLength: 30,
-      nullable: true,
     },
   },
   oneOf: [

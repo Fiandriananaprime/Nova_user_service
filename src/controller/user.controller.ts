@@ -19,8 +19,8 @@ export class UserController {
         return reply.status(204).send();
     }
 
-    async findUserAddresses(request: FastifyRequest<{Querystring:{userId: string}}>, reply:FastifyReply){
-        const userId = request.query.userId
+    async findUserAddresses(request: FastifyRequest<{Params:{id: string}}>, reply:FastifyReply){
+        const userId = request.params.id
         const addresses = await this.UserService.findAddressesByUserId(userId)
 
         return reply.status(200).send(addresses)
@@ -63,13 +63,4 @@ export class UserController {
         return reply.status(204)
     }
 
-    async setAddressDefault(request: FastifyRequest<{Params:{id:string}}>, reply: FastifyReply){
-        const userId = request.userId;
-        const id = request.params.id
-        if(!userId) throw new UnauthorizedError()
-
-        await this.UserService.setAddressDefault(id,userId)
-
-        return reply.status(204)
-    }
 }

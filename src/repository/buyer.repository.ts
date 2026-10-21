@@ -3,6 +3,31 @@ import type { BuyerPreferences, BuyerProfile } from "../type/buyer.js";
 
 export class BuyerRepository {
     
+    async getFavoriteProductIds(userId: string): Promise<string[]> {
+        const favorites = await prisma.favoriteProduct.findMany({
+            where: { userId },
+            select: { productId: true },
+            orderBy: { createdAt: "desc" },
+        });
+
+        return favorites.map(({ productId }) => productId);
+    }
+
+    async favoriteProduct(userId: string, productId: string): Promise<void> {
+        await prisma.favoriteProduct.upsert({
+            where: {
+                userId_productId: { userId, productId },
+            },
+            update: {},
+            create: { userId, productId },
+        });
+    }
+
+    async unfavoriteProduct(userId: string, productId: string): Promise<void> {
+        await prisma.favoriteProduct.deleteMany({
+            where: { userId, productId },
+        });
+    }
 
     async getBuyerProfile(id: string): Promise<BuyerProfile | null>{
         const user = await prisma.user.findUnique({where:{id}})

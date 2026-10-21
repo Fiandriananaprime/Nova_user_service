@@ -10,7 +10,7 @@ import { prisma } from "./database/prisma.js";
 import { userContext } from "./middleware/userContext.js";
 
 
-export const app = Fastify();
+export const app = Fastify({logger: true});
 
 app.addHook("preHandler", userContext);
 

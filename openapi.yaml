@@ -91,6 +91,10 @@ components:
         email:
           type: string
           format: email
+        phone:
+          type: string
+          minLength: 6
+          maxLength: 30
         avatarUrl:
           type: string
           minLength: 1
@@ -421,13 +425,14 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /internal/addresses:
+  /internal/users/{id}/addresses:
     get:
       tags: [Internal]
-      summary: Get user addresses
+      operationId: listAddressesForUser
+      summary: List addresses for a user
       parameters:
-        - in: query
-          name: userId
+        - in: path
+          name: id
           required: true
           schema: { type: string, format: uuid }
       responses:
@@ -445,53 +450,28 @@ paths:
         '404':
           description: User not found
 
-  /api/account/profile:
-    get:
-      tags: [Account]
-      summary: Get the authenticated user's profile
-      operationId: getAccountProfile
-      security:
-        - gatewayUserContext: []
-      responses:
-        '200':
-          description: User profile
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserProfileResponse'
-        '401':
-          description: Gateway user context is missing
-        '404':
-          $ref: '#/components/responses/NotFoundError'
-        '500':
-          $ref: '#/components/responses/InternalError'
+  /internal/users/{id}/profile:
     patch:
-      tags: [Account]
-      summary: Update the authenticated user's profile
-      operationId: updateAccountProfile
-      security:
-        - gatewayUserContext: []
+      tags: [Internal]
+      operationId: updateUserProfileInternal
+      summary: Update a user's profile from auth-service
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateProfileRequest'
+            schema: { $ref: '#/components/schemas/UpdateProfileRequest' }
       responses:
         '200':
           description: Updated user profile
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/UserProfileResponse'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          description: Gateway user context is missing
-        '404':
-          $ref: '#/components/responses/NotFoundError'
-        '500':
-          $ref: '#/components/responses/InternalError'
+              schema: { $ref: '#/components/schemas/UserProfileResponse' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
 
   /api/account/privacy:
     get:

@@ -8,6 +8,42 @@ export class BuyerController {
         private readonly buyerService: BuyerService
     ){}
 
+    async getFavoriteProducts(request: FastifyRequest, reply: FastifyReply) {
+        const userId = request.userId;
+        if (!userId) throw new UnauthorizedError();
+
+        const products = await this.buyerService.getFavoriteProducts(userId);
+        return reply.status(200).send(products);
+    }
+
+    async favoriteProduct(
+        request: FastifyRequest<{ Params: { productId: string } }>,
+        reply: FastifyReply,
+    ) {
+        const userId = request.userId;
+        if (!userId) throw new UnauthorizedError();
+
+        const result = await this.buyerService.favoriteProduct(
+            userId,
+            request.params.productId,
+        );
+        return reply.status(200).send(result);
+    }
+
+    async unfavoriteProduct(
+        request: FastifyRequest<{ Params: { productId: string } }>,
+        reply: FastifyReply,
+    ) {
+        const userId = request.userId;
+        if (!userId) throw new UnauthorizedError();
+
+        const result = await this.buyerService.unfavoriteProduct(
+            userId,
+            request.params.productId,
+        );
+        return reply.status(200).send(result);
+    }
+
     async getBuyerProfile(request: FastifyRequest, reply: FastifyReply){
         const userId = request.userId;
 

@@ -17,17 +17,22 @@ export class UserService {
     ) {}
 
     async createUser(data:CreateUserDTO){
-        const existingUser = data.email
-            ? await this.UserRepository.findByEmail(data.email)
-            : data.phone
-                ? await this.UserRepository.findByPhone(data.phone)
+        const normalizedData = {
+            ...data,
+            phone: data.phone === "" ? null : data.phone,
+        };
+
+        const existingUser = normalizedData.email
+            ? await this.UserRepository.findByEmail(normalizedData.email)
+            : normalizedData.phone
+                ? await this.UserRepository.findByPhone(normalizedData.phone)
                 : null;
 
         if(existingUser){
             throw new UserAlreadyExists;
         }
 
-        if (!data.email && !data.phone) {
+        if (!normalizedData.email && !normalizedData.phone) {
             throw new AppError(
                 "VALIDATION_ERROR",
                 400,
@@ -36,7 +41,7 @@ export class UserService {
         }
 
         return prisma.$transaction(async (tx) =>{
-            const user = await this.UserRepository.createUser(tx,data);
+            const user = await this.UserRepository.createUser(tx,normalizedData);
 
             await this.PrivacyRepository.create(tx,user.id);
             await this.ConsentRepository.create(tx,user.id);
@@ -58,10 +63,10 @@ export class UserService {
     }
 
     async findAddressesByUserId(userId: string){
-        const user = this.UserRepository.findById(userId);
+        const user = await this.UserRepository.findById(userId);
         if(!user) throw new UserNotFoundError();
 
-        const addresses = this.UserRepository.getAddresses(userId);
+        const addresses = await this.UserRepository.getAddresses(userId);
         return addresses
     }
 
@@ -86,9 +91,4 @@ export class UserService {
         if(result.count === 0) throw new AddressNotFound()
     }
 
-    async setAddressDefault(id: string, userId: string){
-         const address = await this.UserRepository.setDefaultAddress(id, userId);
-
-        if (!address) throw new AddressNotFound()
-    }
 }
