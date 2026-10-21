@@ -16,6 +16,10 @@ import { buyerRoutes } from "./routes/buyer.route.js";
 import { BuyerRepository } from "./repository/buyer.repository.js";
 import { BuyerService } from "./service/buyer.service.js";
 import { BuyerController } from "./controller/buyer.controller.js";
+import { SellerRepository } from "./repository/seller.repository.js";
+import { SellerService } from "./service/seller.service.js";
+import { SellerController } from "./controller/seller.controller.js";
+import { sellerRoutes } from "./routes/seller.route.js";
 
 export const routes = (app: FastifyInstance) => {
 
@@ -24,19 +28,23 @@ export const routes = (app: FastifyInstance) => {
     const privacyRepository = new PrivacyRepository();
     const consentRepository = new ConsentRepository();
     const buyerRepository = new BuyerRepository();
+    const sellerRepository = new SellerRepository();
 
     // Services
     const accountService = new AccountService(userRepository,privacyRepository,consentRepository);
     const userService = new UserService(userRepository, privacyRepository,consentRepository);
     const buyerService = new BuyerService(buyerRepository);
+    const sellerService = new SellerService(sellerRepository);
 
     // Controllers
     const accountController = new AccountController(accountService);
     const userController = new UserController(userService);
     const buyerController = new BuyerController(buyerService); 
+    const sellerController = new SellerController(sellerService);   
 
     // Routes
     accountRoutes(app, accountController, { prefix: "/api" });
     internalRoutes(app, userController, accountController, { prefix: "/internal" });
     buyerRoutes(app, buyerController,userController, { prefix: "/api/buyer" });
+    sellerRoutes(app, sellerController, { prefix: "/api/seller" });
 };
