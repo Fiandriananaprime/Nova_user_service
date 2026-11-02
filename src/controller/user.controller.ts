@@ -8,19 +8,27 @@ export class UserController {
     constructor ( private readonly UserService: UserService){}
 
     async getAllUsers(request: FastifyRequest<{Querystring: {search?: string; page?: number; limit?: number,role?: UserRole | AdminRole, status?: "active" | "suspended"}}>, reply: FastifyReply){
+        const userRole = request.role;
+        if(userRole !== "super_admin" && userRole !== "admin") {
+            throw new Forbidden("You do not have permission to delete users");
+        }
         const { search, page, limit, role, status } = request.query;
         const users = await this.UserService.getAllUsers({ search, page, limit, role, status });
         return reply.status(200).send(users)
     }
 
     async getUserById(request: FastifyRequest<{ Params: { id: string }}>, reply: FastifyReply) {
+        const role = request.role;
+        if(role !== "super_admin" && role !== "admin") {
+            throw new Forbidden("You do not have permission to delete users");
+        }
         const user = await this.UserService.getUserById(request.params.id);
         return reply.status(200).send(user);
     }
 
     async  deleteUserByAdmin(request: FastifyRequest<{ Params: { id: string }, Body: { reason: string } }>, reply: FastifyReply) {
         const reason = request.body.reason;
-        const role = request.headers["x-user-role"] as AdminRole | UserRole;
+        const role = request.role;
         if(role !== "super_admin" && role !== "admin") {
             throw new Forbidden("You do not have permission to delete users");
         }
