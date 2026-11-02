@@ -9,3 +9,13 @@ export class UnauthorizedError extends AppError {
         )
     }
 }
+
+export class Forbidden extends AppError {
+    constructor(message?: string){
+        super(
+            "FORBIDDEN",
+            403,
+            message || "User does not have permission to perform this action"
+        )
+    }
+}

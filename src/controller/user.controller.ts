@@ -1,7 +1,7 @@
 import type {FastifyReply,FastifyRequest} from "fastify";
 
 import { UserService } from "../service/user.service.js";
-import { UnauthorizedError } from "../errorHandler/CredentialError.js";
+import { Forbidden, UnauthorizedError } from "../errorHandler/CredentialError.js";
 import type { AdminRole, CreateAddress,UpdateAddress, UserRole } from "../type/user.js";
 
 export class UserController {
@@ -20,6 +20,10 @@ export class UserController {
 
     async  deleteUserByAdmin(request: FastifyRequest<{ Params: { id: string }, Body: { reason: string } }>, reply: FastifyReply) {
         const reason = request.body.reason;
+        const role = request.headers["x-user-role"] as AdminRole | UserRole;
+        if(role !== "super_admin" && role !== "admin") {
+            throw new Forbidden("You do not have permission to delete users");
+        }
         await this.UserService.deleteUserByAdmin(request.params.id, reason);
         return reply.status(204).send();
     }
