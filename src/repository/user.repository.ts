@@ -2,7 +2,14 @@ import { prisma } from "../database/prisma.js";
 import { Prisma } from "../generated/prisma/index.js";
 
 import type { CreateUserDTO, ProfileDataUpdate } from "../dto/userDto.js";
-import type { CreateAddress, UpdateAddress, userAddress } from "../type/user.js";
+import type {
+    AdminRole,
+    CreateAddress,
+    UpdateAddress,
+    userAddress,
+    UserRole,
+    UserSummary,
+} from "../type/user.js";
 
 export class UserRepository {
 
@@ -23,10 +30,76 @@ export class UserRepository {
         });
     }
 
+    async getAllUsers({
+        search,
+        page = 1,
+        limit = 10,
+        role,
+        status,
+    }: {
+        search?: string | undefined;
+        page?: number;
+        limit?: number;
+        role?: UserRole | AdminRole | undefined;
+        status?: "active" | "suspended" | undefined;
+    }): Promise<UserSummary[]> {
+        const normalizedSearch = search?.trim();
+        const where: Prisma.UserWhereInput = {
+            ...(role
+                ? role === "buyer" || role === "seller"
+                    ? { role }
+                    : { adminRole: role }
+                : {}),
+            ...(status ? { status } : {}),
+            ...(normalizedSearch
+                ? {
+                      OR: [
+                          { firstName: { contains: normalizedSearch, mode: "insensitive" } },
+                          { lastName: { contains: normalizedSearch, mode: "insensitive" } },
+                          { email: { contains: normalizedSearch, mode: "insensitive" } },
+                          { phone: { contains: normalizedSearch, mode: "insensitive" } },
+                      ],
+                  }
+                : {}),
+        };
+
+        return prisma.user.findMany({
+            where,
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                phone: true,
+                role: true,
+                adminRole: true,
+                status: true,
+                avatarUrl: true,
+                createdAt: true,
+            },
+            orderBy: {
+                createdAt: "desc",
+            },
+            skip: (page - 1) * limit,
+            take: limit,
+        });
+    }
+
     async deleteById(id: string) {
         return prisma.user.delete({
             where: { id },
         });
+    }
+
+    async deletedByAdmin(id: string, reason: string) {
+        return prisma.user.update({
+            where: { id },
+            data: {
+                status: "suspended",
+                suspendedAt: new Date(),
+                suspendedReason: reason,
+            }
+        })
     }
 
     async createUser(

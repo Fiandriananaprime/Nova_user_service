@@ -3,7 +3,7 @@ import { AccountController } from "../controller/account.controller.js";
 import { accountPrivacy } from "../schema/account.schema.js";
 
 
-export const accountRoutes =  (
+export const accountRoutes = async (
     app: FastifyInstance,
     accountController: AccountController,
     options: { prefix: string },

@@ -9,6 +9,7 @@ import { UserService } from "./service/user.service.js";
 
 import { AccountController } from "./controller/account.controller.js";
 import { UserController } from "./controller/user.controller.js";
+import { InternalController } from "./controller/internal.controller.js";
 
 import { accountRoutes } from "./routes/account.route.js";
 import { internalRoutes } from "./routes/internal.route.js";
@@ -20,6 +21,7 @@ import { SellerRepository } from "./repository/seller.repository.js";
 import { SellerService } from "./service/seller.service.js";
 import { SellerController } from "./controller/seller.controller.js";
 import { sellerRoutes } from "./routes/seller.route.js";
+import { adminRoutes } from "./routes/admin.route.js";
 
 export const routes = (app: FastifyInstance) => {
 
@@ -39,12 +41,14 @@ export const routes = (app: FastifyInstance) => {
     // Controllers
     const accountController = new AccountController(accountService);
     const userController = new UserController(userService);
+    const internalController = new InternalController(userService, accountService);
     const buyerController = new BuyerController(buyerService); 
     const sellerController = new SellerController(sellerService);   
 
     // Routes
     accountRoutes(app, accountController, { prefix: "/api" });
-    internalRoutes(app, userController, accountController, { prefix: "/internal" });
+    internalRoutes(app, internalController, { prefix: "/internal" });
     buyerRoutes(app, buyerController,userController, { prefix: "/api/buyer" });
     sellerRoutes(app, sellerController, { prefix: "/api/seller" });
+    adminRoutes(app, userController, { prefix: "/api/admin" });
 };

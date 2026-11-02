@@ -1,29 +1,27 @@
-import type {FastifyReply, FastifyRequest} from "fastify";
+import type {FastifyReply,FastifyRequest} from "fastify";
 
 import { UserService } from "../service/user.service.js";
-import type { CreateUserDTO } from "../dto/userDto.js";
 import { UnauthorizedError } from "../errorHandler/CredentialError.js";
-import type { CreateAddress,UpdateAddress } from "../type/user.js";
+import type { AdminRole, CreateAddress,UpdateAddress, UserRole } from "../type/user.js";
 
 export class UserController {
     constructor ( private readonly UserService: UserService){}
 
-    async createUser(request:FastifyRequest<{ Body: CreateUserDTO}>,reply:FastifyReply){
-            const user = await this.UserService.createUser(request.body);
-
-            return reply.status(201).send(user)
+    async getAllUsers(request: FastifyRequest<{Querystring: {search?: string; page?: number; limit?: number,role?: UserRole | AdminRole, status?: "active" | "suspended"}}>, reply: FastifyReply){
+        const { search, page, limit, role, status } = request.query;
+        const users = await this.UserService.getAllUsers({ search, page, limit, role, status });
+        return reply.status(200).send(users)
     }
 
-    async deleteUser(request:FastifyRequest<{ Params: { id: string }}>, reply:FastifyReply) {
-        await this.UserService.deleteUser(request.params.id);
+    async getUserById(request: FastifyRequest<{ Params: { id: string }}>, reply: FastifyReply) {
+        const user = await this.UserService.getUserById(request.params.id);
+        return reply.status(200).send(user);
+    }
+
+    async  deleteUserByAdmin(request: FastifyRequest<{ Params: { id: string }, Body: { reason: string } }>, reply: FastifyReply) {
+        const reason = request.body.reason;
+        await this.UserService.deleteUserByAdmin(request.params.id, reason);
         return reply.status(204).send();
-    }
-
-    async findUserAddresses(request: FastifyRequest<{Params:{id: string}}>, reply:FastifyReply){
-        const userId = request.params.id
-        const addresses = await this.UserService.findAddressesByUserId(userId)
-
-        return reply.status(200).send(addresses)
     }
 
     async findCurrentUserAddresses(request: FastifyRequest, reply: FastifyReply){

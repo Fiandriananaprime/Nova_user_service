@@ -7,7 +7,8 @@ import { AppError } from "../errorHandler/AppError.js";
 import { UserRepository } from "../repository/user.repository.js";
 import type { ConsentRepository } from "../repository/consent.repository.js";
 import type { PrivacyRepository } from "../repository/privacy.repository.js";
-import type { CreateAddress, UpdateAddress, userAddress } from "../type/user.js";
+import type { AdminRole, BuyerDetail, CreateAddress, DeliveryDetail, SellerDetail, UpdateAddress, userAddress, UserRole, UserSummary } from "../type/user.js";
+import { getBuyerDetails, getDeliveryDetails, getSellerDetails } from "../client/grpc/user-details.client.js";
 
 export class UserService {
     constructor ( 
@@ -56,6 +57,57 @@ export class UserService {
                 status: user.status
             }
         })
+    }
+
+    async getAllUsers({ search, page = 1, limit = 10, role, status }: { search: string | undefined; page: number | undefined; limit: number | undefined; role: UserRole | AdminRole | undefined; status?: "active" | "suspended" | undefined }): Promise<UserSummary[]> {
+        const users = await this.UserRepository.getAllUsers({ search, page, limit, role, status });
+        return users;
+    }
+
+    async getUserById(id: string): Promise<UserSummary | BuyerDetail | SellerDetail | DeliveryDetail> {
+        const user = await this.UserRepository.findById(id);
+        if(!user) throw new UserNotFoundError();
+
+        const summary: UserSummary = {
+            id: user.id,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            email: user.email,
+            phone: user.phone,
+            role: user.role,
+            adminRole: user.adminRole,
+            status: user.status,
+            avatarUrl: user.avatarUrl,
+            createdAt: user.createdAt,
+        };
+
+        if (user.role === "buyer") {
+            return { ...summary, ...(await getBuyerDetails(id)), role: "buyer" };
+        }
+
+        if (user.role === "seller") {
+            const details = await getSellerDetails(id);
+            return {
+                ...summary,
+                role: "seller",
+                stores: details.stores.map((store) => ({
+                    ...store,
+                    createdAt: new Date(store.createdAt),
+                })),
+            };
+        }
+
+        if (user.adminRole === "delivery") {
+            return { ...summary, ...(await getDeliveryDetails(id)) };
+        }
+
+        return summary;
+    }
+
+    async deleteUserByAdmin(id: string, reason: string): Promise<void> {
+        const user = await this.UserRepository.findById(id);
+        if(!user) throw new UserNotFoundError();
+        await this.UserRepository.deletedByAdmin(id, reason);
     }
 
     async deleteUser(id: string) {

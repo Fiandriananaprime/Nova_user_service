@@ -1,19 +1,10 @@
 import type { FastifyRequest, FastifyReply } from "fastify";
 import { AccountService } from "../service/account.service.js";
-import type { ProfileDataUpdate } from "../dto/userDto.js";
 import type { privacyDto, consentDto } from "../dto/settingDto.js";
 import { UnauthorizedError } from "../errorHandler/CredentialError.js";
 
 export class AccountController {
     constructor (private readonly AccountService:AccountService){}
-
-    async updateInternalProfile(
-        request: FastifyRequest<{ Params: { id: string }; Body: ProfileDataUpdate }>,
-        reply: FastifyReply,
-    ) {
-        const profile = await this.AccountService.updateById(request.params.id, request.body);
-        return reply.status(200).send(profile);
-    }
 
     async getPrivacy(request:FastifyRequest,reply:FastifyReply){
             if (!request.userId) throw new UnauthorizedError();
