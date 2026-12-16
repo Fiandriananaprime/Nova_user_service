@@ -108,7 +108,7 @@ export class UserRepository {
         tx: Prisma.TransactionClient,
         data: CreateUserDTO
     ) {
-        const { firstName, lastName, email, phone } = data;
+        const { firstName, lastName, email, phone, role, adminRole } = data;
 
         return tx.user.create({
             data: {
@@ -116,6 +116,8 @@ export class UserRepository {
                 lastName,
                 email,
                 phone,
+                ...(role ? { role } : {}),
+                ...(adminRole ? { adminRole } : {}),
             },
         });
     }

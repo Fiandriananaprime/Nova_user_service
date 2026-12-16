@@ -3,6 +3,8 @@ export interface CreateUserDTO {
     lastName: string;
     email: string | null;
     phone: string | null;
+    role?: "buyer" | "seller" | "admin";
+    adminRole?: "super_admin" | "admin" | "moderator" | "delivery";
 }
 export type ProfileDataUpdate = {
     firstName?: string;
