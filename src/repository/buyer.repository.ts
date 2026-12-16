@@ -1,15 +1,40 @@
 import { prisma } from "../database/prisma.js";
-import type { BuyerPreferences, BuyerProfile } from "../type/buyer.js";
+import type { BuyerPreferences, BuyerProfile, NotificationPrefs } from "../type/buyer.js";
 
 export class BuyerRepository {
     
+    async getFavoriteProductIds(userId: string): Promise<string[]> {
+        const favorites = await prisma.favoriteProduct.findMany({
+            where: { userId },
+            select: { productId: true },
+            orderBy: { createdAt: "desc" },
+        });
+
+        return favorites.map(({ productId }) => productId);
+    }
+
+    async favoriteProduct(userId: string, productId: string): Promise<void> {
+        await prisma.favoriteProduct.upsert({
+            where: {
+                userId_productId: { userId, productId },
+            },
+            update: {},
+            create: { userId, productId },
+        });
+    }
+
+    async unfavoriteProduct(userId: string, productId: string): Promise<void> {
+        await prisma.favoriteProduct.deleteMany({
+            where: { userId, productId },
+        });
+    }
 
     async getBuyerProfile(id: string): Promise<BuyerProfile | null>{
         const user = await prisma.user.findUnique({where:{id}})
         const preference = await prisma.buyerPreferences.findUnique({where: {userId:id}})
         const notificationPreference = await prisma.buyerNotificationPreferences.findUnique({where:{userId:id}})
         const favoriteCategories = await prisma.buyerFavoriteCategory.findMany({where:{userId:id}})
-        if(!user) return null
+        if(!user || user.role !== "buyer") return null
 
         return {
             id: user.id,
@@ -111,5 +136,24 @@ export class BuyerRepository {
                 (favorite) => favorite.categoryId
             ),
         }
+    }
+
+    async getBuyerNotificationPreferences(userId: string): Promise<NotificationPrefs> {
+        return prisma.buyerNotificationPreferences.upsert({
+            where: { userId },
+            create: { userId },
+            update: {},
+        });
+    }
+
+    async updateBuyerNotificationPreferences(
+        userId: string,
+        preferences: Partial<NotificationPrefs>,
+    ): Promise<NotificationPrefs> {
+        return prisma.buyerNotificationPreferences.upsert({
+            where: { userId },
+            create: { userId, ...preferences },
+            update: preferences,
+        });
     }
 }

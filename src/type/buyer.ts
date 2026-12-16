@@ -30,7 +30,7 @@ export interface BuyerProfile extends BuyerPreferences {
   firstName: string;
   lastName: string;
   email: string | null;
-  role: string;
+  role: "buyer";
   status: string;
 }
 

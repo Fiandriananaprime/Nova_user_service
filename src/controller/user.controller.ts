@@ -1,29 +1,47 @@
-import type {FastifyReply, FastifyRequest} from "fastify";
+import type {FastifyReply,FastifyRequest} from "fastify";
 
 import { UserService } from "../service/user.service.js";
-import type { CreateUserDTO } from "../dto/userDto.js";
-import { UnauthorizedError } from "../errorHandler/CredentialError.js";
-import type { CreateAddress,UpdateAddress } from "../type/user.js";
+import { Forbidden, UnauthorizedError } from "../errorHandler/CredentialError.js";
+import type { AdminNotificationPreferencesUpdate, AdminRole, AdminSettingsUpdate, CreateAddress,UpdateAddress, UserRole } from "../type/user.js";
 
 export class UserController {
     constructor ( private readonly UserService: UserService){}
 
-    async createUser(request:FastifyRequest<{ Body: CreateUserDTO}>,reply:FastifyReply){
-            const user = await this.UserService.createUser(request.body);
-
-            return reply.status(201).send(user)
+    private requireAdmin(request: FastifyRequest): string {
+        if (request.role !== "admin" && request.role !== "super_admin") {
+            throw new Forbidden("Administrator access is required");
+        }
+        if (!request.userId) throw new UnauthorizedError();
+        return request.userId;
     }
 
-    async deleteUser(request:FastifyRequest<{ Params: { id: string }}>, reply:FastifyReply) {
-        await this.UserService.deleteUser(request.params.id);
+    async getAllUsers(request: FastifyRequest<{Querystring: {search?: string; page?: number; limit?: number,role?: UserRole | AdminRole, status?: "active" | "suspended"}}>, reply: FastifyReply){
+        const userRole = request.role;
+        if(userRole !== "super_admin" && userRole !== "admin") {
+            throw new Forbidden("You do not have permission to delete users");
+        }
+        const { search, page, limit, role, status } = request.query;
+        const users = await this.UserService.getAllUsers({ search, page, limit, role, status });
+        return reply.status(200).send(users)
+    }
+
+    async getUserById(request: FastifyRequest<{ Params: { id: string }}>, reply: FastifyReply) {
+        const role = request.role;
+        if(role !== "super_admin" && role !== "admin") {
+            throw new Forbidden("You do not have permission to delete users");
+        }
+        const user = await this.UserService.getUserById(request.params.id);
+        return reply.status(200).send(user);
+    }
+
+    async  deleteUserByAdmin(request: FastifyRequest<{ Params: { id: string }, Body: { reason: string } }>, reply: FastifyReply) {
+        const reason = request.body.reason;
+        const role = request.role;
+        if(role !== "super_admin" && role !== "admin") {
+            throw new Forbidden("You do not have permission to delete users");
+        }
+        await this.UserService.deleteUserByAdmin(request.params.id, reason);
         return reply.status(204).send();
-    }
-
-    async findUserAddresses(request: FastifyRequest<{Querystring:{userId: string}}>, reply:FastifyReply){
-        const userId = request.query.userId
-        const addresses = await this.UserService.findAddressesByUserId(userId)
-
-        return reply.status(200).send(addresses)
     }
 
     async findCurrentUserAddresses(request: FastifyRequest, reply: FastifyReply){
@@ -63,13 +81,38 @@ export class UserController {
         return reply.status(204)
     }
 
-    async setAddressDefault(request: FastifyRequest<{Params:{id:string}}>, reply: FastifyReply){
-        const userId = request.userId;
-        const id = request.params.id
-        if(!userId) throw new UnauthorizedError()
-
-        await this.UserService.setAddressDefault(id,userId)
-
-        return reply.status(204)
+    async getAdminSettings(request: FastifyRequest, reply: FastifyReply) {
+        const settings = await this.UserService.getAdminSettings(this.requireAdmin(request));
+        return reply.status(200).send(settings);
     }
+
+    async updateAdminSettings(
+        request: FastifyRequest<{Body: AdminSettingsUpdate}>,
+        reply: FastifyReply,
+    ) {
+        const settings = await this.UserService.updateAdminSettings(
+            this.requireAdmin(request),
+            request.body,
+        );
+        return reply.status(200).send(settings);
+    }
+
+    async getAdminNotificationPreferences(request: FastifyRequest, reply: FastifyReply) {
+        const preferences = await this.UserService.getAdminNotificationPreferences(
+            this.requireAdmin(request),
+        );
+        return reply.status(200).send(preferences);
+    }
+
+    async updateAdminNotificationPreferences(
+        request: FastifyRequest<{Body: AdminNotificationPreferencesUpdate}>,
+        reply: FastifyReply,
+    ) {
+        const preferences = await this.UserService.updateAdminNotificationPreferences(
+            this.requireAdmin(request),
+            request.body,
+        );
+        return reply.status(200).send(preferences);
+    }
+
 }

@@ -13,20 +13,33 @@ export const createUserSchema = {
       maxLength: 100,
     },
     email: {
-      type: "string",
-      format: "email",
-      nullable: true,
+      anyOf: [
+        { type: "null" },
+        { type: "string", format: "email" },
+      ],
     },
     phone: {
-      type: "string",
-      minLength: 1,
+      type: ["string", "null"],
       maxLength: 30,
-      nullable: true,
+    },
+    role: {
+      type: "string",
+      enum: ["buyer", "seller", "admin"],
+    },
+    adminRole: {
+      type: "string",
+      enum: ["super_admin", "admin", "moderator", "delivery"],
     },
   },
   oneOf: [
     { properties: { email: { type: "string", format: "email" } } },
     { properties: { phone: { type: "string", minLength: 1, maxLength: 30 } } },
+  ],
+  allOf: [
+    {
+      if: { required: ["adminRole"] },
+      then: { properties: { role: { const: "admin" } }, required: ["role"] },
+    },
   ],
   additionalProperties: false,
 } as const;

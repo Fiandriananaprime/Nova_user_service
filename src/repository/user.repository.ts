@@ -1,8 +1,17 @@
 import { prisma } from "../database/prisma.js";
 import { Prisma } from "../generated/prisma/index.js";
 
-import type { CreateUserDTO, updateRequest } from "../dto/userDto.js";
-import type { CreateAddress, UpdateAddress, userAddress } from "../type/user.js";
+import type { CreateUserDTO, ProfileDataUpdate } from "../dto/userDto.js";
+import type {
+    AdminRole,
+    CreateAddress,
+    UpdateAddress,
+    userAddress,
+    UserRole,
+    UserSummary,
+    AdminSettingsUpdate,
+    AdminNotificationPreferencesUpdate,
+} from "../type/user.js";
 
 export class UserRepository {
 
@@ -23,17 +32,83 @@ export class UserRepository {
         });
     }
 
+    async getAllUsers({
+        search,
+        page = 1,
+        limit = 10,
+        role,
+        status,
+    }: {
+        search?: string | undefined;
+        page?: number;
+        limit?: number;
+        role?: UserRole | AdminRole | undefined;
+        status?: "active" | "suspended" | undefined;
+    }): Promise<UserSummary[]> {
+        const normalizedSearch = search?.trim();
+        const where: Prisma.UserWhereInput = {
+            ...(role
+                ? role === "buyer" || role === "seller"
+                    ? { role }
+                    : { adminRole: role }
+                : {}),
+            ...(status ? { status } : {}),
+            ...(normalizedSearch
+                ? {
+                      OR: [
+                          { firstName: { contains: normalizedSearch, mode: "insensitive" } },
+                          { lastName: { contains: normalizedSearch, mode: "insensitive" } },
+                          { email: { contains: normalizedSearch, mode: "insensitive" } },
+                          { phone: { contains: normalizedSearch, mode: "insensitive" } },
+                      ],
+                  }
+                : {}),
+        };
+
+        return prisma.user.findMany({
+            where,
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                phone: true,
+                role: true,
+                adminRole: true,
+                status: true,
+                avatarUrl: true,
+                createdAt: true,
+            },
+            orderBy: {
+                createdAt: "desc",
+            },
+            skip: (page - 1) * limit,
+            take: limit,
+        });
+    }
+
     async deleteById(id: string) {
         return prisma.user.delete({
             where: { id },
         });
     }
 
+    async deletedByAdmin(id: string, reason: string) {
+        return prisma.user.update({
+            where: { id },
+            data: {
+                status: "suspended",
+                suspendedAt: new Date(),
+                suspendedReason: reason,
+            }
+        })
+    }
+
     async createUser(
         tx: Prisma.TransactionClient,
         data: CreateUserDTO
     ) {
-        const { firstName, lastName, email, phone } = data;
+        const { firstName, lastName, email, phone, role, adminRole } = data;
 
         return tx.user.create({
             data: {
@@ -41,11 +116,13 @@ export class UserRepository {
                 lastName,
                 email,
                 phone,
+                ...(role ? { role } : {}),
+                ...(adminRole ? { adminRole } : {}),
             },
         });
     }
 
-    async updateById(id:string,data:updateRequest){
+    async updateById(id:string,data:ProfileDataUpdate){
         return prisma.user.update({
             where:{ id },
             data
@@ -99,36 +176,57 @@ export class UserRepository {
 
     }
     async updateAddress(id: string, userId: string, body: UpdateAddress):Promise<userAddress | null>{
-        const [address] = await prisma.userAddress.updateManyAndReturn({
-          where: { id, userId },
-          data: body
+        return prisma.$transaction(async (tx) => {
+            const address = await tx.userAddress.findFirst({ where: { id, userId } });
+            if (!address) return null;
+
+            if (body.isDefault) {
+                await tx.userAddress.updateMany({
+                    where: { userId, id: { not: id } },
+                    data: { isDefault: false },
+                });
+            }
+
+            return tx.userAddress.update({ where: { id }, data: body });
         });
-        if (!address) return null
-            
-        return address;
     }
 
     async deleteAddress(id:string, userId: string){
         return prisma.userAddress.deleteMany({where:{id,userId}})
     }
 
-    async setDefaultAddress(id: string, userId: string) {
-        return prisma.$transaction(async (tx) => {
-            const address = await tx.userAddress.findFirst({
-            where: { id, userId },
-            });
+    async getAdminSettings(userId: string) {
+        return prisma.adminSettings.upsert({
+            where: { userId },
+            create: { userId },
+            update: {},
+        });
+    }
 
-            if (!address) return null
+    async updateAdminSettings(userId: string, data: AdminSettingsUpdate) {
+        return prisma.adminSettings.upsert({
+            where: { userId },
+            create: { userId, ...data },
+            update: data,
+        });
+    }
 
-            await tx.userAddress.updateMany({
-            where: { userId, id: { not: id } },
-            data: { isDefault: false },
-            });
+    async getAdminNotificationPreferences(userId: string) {
+        return prisma.adminNotificationPreferences.upsert({
+            where: { userId },
+            create: { userId },
+            update: {},
+        });
+    }
 
-            return tx.userAddress.update({
-            where: { id },
-            data: { isDefault: true },
-            });
+    async updateAdminNotificationPreferences(
+        userId: string,
+        data: AdminNotificationPreferencesUpdate,
+    ) {
+        return prisma.adminNotificationPreferences.upsert({
+            where: { userId },
+            create: { userId, ...data },
+            update: data,
         });
     }
 }

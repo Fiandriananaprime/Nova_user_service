@@ -1,5 +1,5 @@
 import type { privacyDto, consentDto } from "../dto/settingDto.js";
-import type { updateRequest } from "../dto/userDto.js";
+import type { ProfileDataUpdate } from "../dto/userDto.js";
 import { UserNotFoundError } from "../errorHandler/UserError.js";
 import type { ConsentRepository } from "../repository/consent.repository.js";
 import type { PrivacyRepository } from "../repository/privacy.repository.js";
@@ -11,11 +11,6 @@ export class AccountService {
         private readonly PrivacyRepository: PrivacyRepository,
         private readonly ConsentRepository: ConsentRepository
     ){}
-
-    async findCurrentAccount(id:string){
-        const user = await this.UserRepository.findById(id);
-        return user
-    }
 
     // CONSENT
     async findAccountConsentById(id:string){
@@ -33,7 +28,7 @@ export class AccountService {
     }
 
     // ACCOUNT
-    async updateById(id:string,data:updateRequest){
+    async updateById(id:string,data:ProfileDataUpdate){
         const existingUser = await this.UserRepository.findById(id);
 
         if(!existingUser) throw new UserNotFoundError();

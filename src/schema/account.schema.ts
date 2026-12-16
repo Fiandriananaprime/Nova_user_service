@@ -17,8 +17,9 @@ export const consentSetting = {
     additionalProperties: false
 } as const
 
-export const updateProfile = {
+export const internalProfileUpdate = {
     type: "object",
+    minProperties: 1,
     properties:{
         firstName: {
           type: "string",
@@ -33,6 +34,11 @@ export const updateProfile = {
         email: {
           type: "string",
           format: "email",
+        },
+        phone: {
+          type: "string",
+          minLength: 6,
+          maxLength: 30,
         },
         avatarUrl: {
             type: "string",

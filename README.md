@@ -4,7 +4,7 @@
 
 Profile and customer-data service for NovaMarket. Built with Node.js, TypeScript, Fastify, Prisma, and PostgreSQL.
 
-## Responsibilities
+## Core responsibilities
 
 - User profile retrieval and updates.
 - Buyer profile and preferences.
@@ -12,63 +12,49 @@ Profile and customer-data service for NovaMarket. Built with Node.js, TypeScript
 - Privacy settings and consent management.
 - Internal user creation/deletion and address lookup for trusted services.
 
+## Additional backend features
+
+- Seller profile management and seller activation workflows.
+- Buyer/account operations and seller lifecycle endpoints.
+- Authenticated internal routes for trusted service-to-service operations.
+- Paginated user data-export datasets.
+- gRPC contracts and clients for product and user-detail integrations.
+- Constant-time comparison for internal service-token validation.
+
 Authentication credentials and sessions are owned by `nova-auth-service`. This service stores user-domain data and uses UUID identifiers rather than cross-service database relations.
 
-## Main route groups
+## Main API areas
 
-Route modules under `src/routes/` expose:
-
-- `/account/profile`: read and update the current profile.
-- `/account/privacy`: read/update privacy preferences.
-- `/account/consents`: read/update consent records.
-- Buyer routes: profile, addresses, and buyer preferences.
-- `/internal/*`: service-to-service user and address operations.
-
-Exact prefixes and request schemas are defined in `src/route.ts` and the route modules.
+Profile, privacy, consent, buyer, address, seller, seller activation, and `/internal/*` operations. Exact paths, methods, and validation schemas are defined in `src/route.ts`, `src/routes/`, and `src/schema/`.
 
 ## Requirements
 
-- Node.js 22+
-- npm
-- PostgreSQL
+- Node.js 22+, npm, and PostgreSQL.
 
 ## Local setup
 
 ```bash
 npm ci
 cp .env.example .env
-npm run prisma:generate
-npm run prisma:migrate
+npx prisma generate
 npm run dev
 ```
 
-Build and deploy:
+## Build and tests
 
 ```bash
 npm run build
-npm run prisma:deploy
+npm run test:run
+npx prisma migrate deploy
 npm start
 ```
 
 Default port: `3002`.
 
-## Configuration
+## Configuration and security
 
-Set `DATABASE_URL`, `PORT`, `SERVICE_VERSION`, `GIT_COMMIT`, and the shared `INTERNAL_SERVICE_TOKEN` used by the Gateway and trusted internal callers. Never commit credentials.
-
-## Architecture and security
-
-- The Gateway authenticates browser requests and forwards verified identity context.
-- Keep the service private; never expose identity headers as a public authentication mechanism.
-- Internal routes must only be reachable from trusted services and must validate the internal token.
-- Apply Prisma migrations through the deployment pipeline.
-
-## Project layout
-
-- `src/routes/` and `src/controller/`: API endpoints and request handling.
-- `src/middleware/userContext.ts`: user context handling.
-- `src/database/` and `prisma/`: PostgreSQL persistence and schema.
+Set `DATABASE_URL`, `PORT`, `SERVICE_VERSION`, `GIT_COMMIT`, and the shared `INTERNAL_SERVICE_TOKEN`. The Gateway authenticates browser requests and forwards verified identity context. Keep this service private; never treat externally supplied identity headers as authentication. Internal routes must validate the service token.
 
 ## CI
 
-GitHub Actions runs npm install, Prisma Client generation, TypeScript build, and tests when configured. CI needs read access to private NovaMarket npm packages.
+GitHub Actions installs private npm dependencies, generates Prisma Client, builds TypeScript, and runs configured tests. Actions needs read access to private NovaMarket packages.

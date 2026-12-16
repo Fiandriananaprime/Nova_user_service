@@ -80,6 +80,8 @@ model User {
   avatarUrl String?    @map("avatar_url")
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  suspendedAt DateTime?  @map("suspended_at") @db.Timestamptz(6)
+  suspendedReason String? @map("suspended_reason") @db.VarChar(255)
 
   adminNotificationPreferences  AdminNotificationPreferences?
   adminSettings                 AdminSettings?
@@ -223,6 +225,21 @@ model PrivacySettings {
   @@map("privacy_settings")
 }
 
+model SellerSettings {
+  userId           String                         @id @map("user_id") @db.Uuid
+  theme            Theme                          @default(system)
+  language         Language                       @default(fr)
+  timezone         String?
+  dateFormat       String?                        @map("date_format") @db.VarChar(10)
+  analyticsConsent Boolean                       @default(false) @map("analytics_consent")
+  notifications    SellerNotificationPreferences?
+  createdAt        DateTime                       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user             User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("seller_settings")
+}
+
 model SellerNotificationPreferences {
   userId              String   @id @map("user_id") @db.Uuid
   newOrder            Boolean  @default(true) @map("new_order")
@@ -235,25 +252,19 @@ model SellerNotificationPreferences {
   sellerAnnouncements Boolean  @default(true) @map("seller_announcements")
   email               Boolean  @default(true)
   push                Boolean  @default(true)
+  webPush             Boolean  @default(true) @map("web_push")
   sms                 Boolean  @default(false)
+  returnRequests      Boolean  @default(true) @map("return_requests")
+  payouts             Boolean  @default(true)
+  customerMessages    Boolean  @default(true) @map("customer_messages")
+  digestTime          String?  @map("digest_time") @db.VarChar(5)
+  doNotDisturbEnd     String?  @map("do_not_disturb_end") @db.VarChar(5)
   createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sellerSetting       SellerSettings @relation(fields: [userId], references: [userId], onDelete: Cascade, map: "seller_notification_preferences_settings_fkey")
+  user                User @relation(fields: [userId], references: [id], onDelete: Cascade, map: "seller_notification_preferences_user_fkey")
 
   @@map("seller_notification_preferences")
-}
-
-model SellerSettings {
-  userId    String   @id @map("user_id") @db.Uuid
-  theme     Theme    @default(system)
-  language  Language @default(fr)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("seller_settings")
 }
 
 model UserAddress {

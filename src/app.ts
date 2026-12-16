@@ -1,3 +1,4 @@
+import { internalServiceAuth } from "./middleware/internalServiceAuth.js";
 import Fastify from "fastify"
 import { 
   registerHealth,registerReady, 
@@ -10,7 +11,9 @@ import { prisma } from "./database/prisma.js";
 import { userContext } from "./middleware/userContext.js";
 
 
-export const app = Fastify();
+export const app = Fastify({logger: true});
+
+app.addHook("onRequest", internalServiceAuth);
 
 app.addHook("preHandler", userContext);
 
