@@ -39,6 +39,23 @@ export type UserRole = "buyer" | "seller" | "admin" ;
 export type AdminRole = "super_admin" | "admin" | "moderator" | "delivery"
 export type UserStatus = "active" | "suspended";
 
+export type AdminSettingsUpdate = {
+  theme?: "light" | "dark" | "system";
+  language?: "mg" | "fr" | "en";
+  emailNotifications?: boolean;
+  pushNotifications?: boolean;
+  securityAlerts?: boolean;
+};
+
+export type AdminNotificationPreferencesUpdate = {
+  sellerApplications?: boolean;
+  productModeration?: boolean;
+  paymentFailures?: boolean;
+  fraudAlerts?: boolean;
+  systemAlerts?: boolean;
+  userReports?: boolean;
+};
+
 export interface UserSummary {
   id: string;
   firstName: string;

@@ -1,5 +1,5 @@
 import { prisma } from "../database/prisma.js";
-import type { BuyerPreferences, BuyerProfile } from "../type/buyer.js";
+import type { BuyerPreferences, BuyerProfile, NotificationPrefs } from "../type/buyer.js";
 
 export class BuyerRepository {
     
@@ -34,7 +34,7 @@ export class BuyerRepository {
         const preference = await prisma.buyerPreferences.findUnique({where: {userId:id}})
         const notificationPreference = await prisma.buyerNotificationPreferences.findUnique({where:{userId:id}})
         const favoriteCategories = await prisma.buyerFavoriteCategory.findMany({where:{userId:id}})
-        if(!user) return null
+        if(!user || user.role !== "buyer") return null
 
         return {
             id: user.id,
@@ -136,5 +136,24 @@ export class BuyerRepository {
                 (favorite) => favorite.categoryId
             ),
         }
+    }
+
+    async getBuyerNotificationPreferences(userId: string): Promise<NotificationPrefs> {
+        return prisma.buyerNotificationPreferences.upsert({
+            where: { userId },
+            create: { userId },
+            update: {},
+        });
+    }
+
+    async updateBuyerNotificationPreferences(
+        userId: string,
+        preferences: Partial<NotificationPrefs>,
+    ): Promise<NotificationPrefs> {
+        return prisma.buyerNotificationPreferences.upsert({
+            where: { userId },
+            create: { userId, ...preferences },
+            update: preferences,
+        });
     }
 }

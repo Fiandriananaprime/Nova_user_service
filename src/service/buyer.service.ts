@@ -1,6 +1,6 @@
 import { UserNotFoundError } from "../errorHandler/UserError.js";
 import type { BuyerRepository } from "../repository/buyer.repository.js";
-import type { BuyerPreferences } from "../type/buyer.js";
+import type { BuyerPreferences, NotificationPrefs } from "../type/buyer.js";
 import { getFavoriteProductDetails } from "../client/grpc/product.client.js";
 
 export class BuyerService {
@@ -44,5 +44,16 @@ export class BuyerService {
         if(!preferences) throw new UserNotFoundError();
 
         return preferences
+    }
+
+    async getBuyerNotificationPreferences(userId: string): Promise<NotificationPrefs> {
+        return this.buyerRepository.getBuyerNotificationPreferences(userId);
+    }
+
+    async updateBuyerNotificationPreferences(
+        userId: string,
+        preferences: Partial<NotificationPrefs>,
+    ): Promise<NotificationPrefs> {
+        return this.buyerRepository.updateBuyerNotificationPreferences(userId, preferences);
     }
 }

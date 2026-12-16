@@ -7,7 +7,7 @@ import { AppError } from "../errorHandler/AppError.js";
 import { UserRepository } from "../repository/user.repository.js";
 import type { ConsentRepository } from "../repository/consent.repository.js";
 import type { PrivacyRepository } from "../repository/privacy.repository.js";
-import type { AdminRole, BuyerDetail, CreateAddress, DeliveryDetail, SellerDetail, UpdateAddress, userAddress, UserRole, UserSummary } from "../type/user.js";
+import type { AdminNotificationPreferencesUpdate, AdminRole, AdminSettingsUpdate, BuyerDetail, CreateAddress, DeliveryDetail, SellerDetail, UpdateAddress, userAddress, UserRole, UserSummary } from "../type/user.js";
 import { getBuyerDetails, getDeliveryDetails, getSellerDetails } from "../client/grpc/user-details.client.js";
 
 export class UserService {
@@ -141,6 +141,22 @@ export class UserService {
         const result = await this.UserRepository.deleteAddress(id,userId)
 
         if(result.count === 0) throw new AddressNotFound()
+    }
+
+    async getAdminSettings(userId: string) {
+        return this.UserRepository.getAdminSettings(userId);
+    }
+
+    async updateAdminSettings(userId: string, data: AdminSettingsUpdate) {
+        return this.UserRepository.updateAdminSettings(userId, data);
+    }
+
+    async getAdminNotificationPreferences(userId: string) {
+        return this.UserRepository.getAdminNotificationPreferences(userId);
+    }
+
+    async updateAdminNotificationPreferences(userId: string, data: AdminNotificationPreferencesUpdate) {
+        return this.UserRepository.updateAdminNotificationPreferences(userId, data);
     }
 
 }

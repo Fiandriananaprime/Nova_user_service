@@ -30,3 +30,8 @@ export interface SellerNotificationPrefs {
   digestTime: string | null;
   doNotDisturbEnd: string | null;
 }
+
+export type SellerSettingsUpdate =
+  Partial<Omit<SellerSettings, "notifications">> & {
+    notifications?: Partial<SellerNotificationPrefs>;
+  };

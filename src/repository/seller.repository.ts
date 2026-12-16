@@ -1,5 +1,5 @@
 import { prisma } from "../database/prisma.js";
-import type { SellerSettings } from "../type/seller.js";
+import type { SellerSettings, SellerSettingsUpdate } from "../type/seller.js";
 
 export class SellerRepository {
     async getSettings(userId: string): Promise<SellerSettings | null> {
@@ -39,7 +39,7 @@ export class SellerRepository {
         };
         }
 
-        async updateSettings(userId: string,data: Partial<SellerSettings>,): Promise<SellerSettings> {
+        async updateSettings(userId: string,data: SellerSettingsUpdate): Promise<SellerSettings> {
             const { notifications, lang, dateFormat, ...settingsData } = data;
 
             await prisma.$transaction(async (tx) => {

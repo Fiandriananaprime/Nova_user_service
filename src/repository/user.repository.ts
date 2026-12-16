@@ -9,6 +9,8 @@ import type {
     userAddress,
     UserRole,
     UserSummary,
+    AdminSettingsUpdate,
+    AdminNotificationPreferencesUpdate,
 } from "../type/user.js";
 
 export class UserRepository {
@@ -191,4 +193,38 @@ export class UserRepository {
         return prisma.userAddress.deleteMany({where:{id,userId}})
     }
 
+    async getAdminSettings(userId: string) {
+        return prisma.adminSettings.upsert({
+            where: { userId },
+            create: { userId },
+            update: {},
+        });
+    }
+
+    async updateAdminSettings(userId: string, data: AdminSettingsUpdate) {
+        return prisma.adminSettings.upsert({
+            where: { userId },
+            create: { userId, ...data },
+            update: data,
+        });
+    }
+
+    async getAdminNotificationPreferences(userId: string) {
+        return prisma.adminNotificationPreferences.upsert({
+            where: { userId },
+            create: { userId },
+            update: {},
+        });
+    }
+
+    async updateAdminNotificationPreferences(
+        userId: string,
+        data: AdminNotificationPreferencesUpdate,
+    ) {
+        return prisma.adminNotificationPreferences.upsert({
+            where: { userId },
+            create: { userId, ...data },
+            update: data,
+        });
+    }
 }

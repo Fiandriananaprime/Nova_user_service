@@ -2,10 +2,18 @@ import type {FastifyReply,FastifyRequest} from "fastify";
 
 import { UserService } from "../service/user.service.js";
 import { Forbidden, UnauthorizedError } from "../errorHandler/CredentialError.js";
-import type { AdminRole, CreateAddress,UpdateAddress, UserRole } from "../type/user.js";
+import type { AdminNotificationPreferencesUpdate, AdminRole, AdminSettingsUpdate, CreateAddress,UpdateAddress, UserRole } from "../type/user.js";
 
 export class UserController {
     constructor ( private readonly UserService: UserService){}
+
+    private requireAdmin(request: FastifyRequest): string {
+        if (request.role !== "admin" && request.role !== "super_admin") {
+            throw new Forbidden("Administrator access is required");
+        }
+        if (!request.userId) throw new UnauthorizedError();
+        return request.userId;
+    }
 
     async getAllUsers(request: FastifyRequest<{Querystring: {search?: string; page?: number; limit?: number,role?: UserRole | AdminRole, status?: "active" | "suspended"}}>, reply: FastifyReply){
         const userRole = request.role;
@@ -71,6 +79,40 @@ export class UserController {
         await this.UserService.deleteAddress(request.params.id,userId);
 
         return reply.status(204)
+    }
+
+    async getAdminSettings(request: FastifyRequest, reply: FastifyReply) {
+        const settings = await this.UserService.getAdminSettings(this.requireAdmin(request));
+        return reply.status(200).send(settings);
+    }
+
+    async updateAdminSettings(
+        request: FastifyRequest<{Body: AdminSettingsUpdate}>,
+        reply: FastifyReply,
+    ) {
+        const settings = await this.UserService.updateAdminSettings(
+            this.requireAdmin(request),
+            request.body,
+        );
+        return reply.status(200).send(settings);
+    }
+
+    async getAdminNotificationPreferences(request: FastifyRequest, reply: FastifyReply) {
+        const preferences = await this.UserService.getAdminNotificationPreferences(
+            this.requireAdmin(request),
+        );
+        return reply.status(200).send(preferences);
+    }
+
+    async updateAdminNotificationPreferences(
+        request: FastifyRequest<{Body: AdminNotificationPreferencesUpdate}>,
+        reply: FastifyReply,
+    ) {
+        const preferences = await this.UserService.updateAdminNotificationPreferences(
+            this.requireAdmin(request),
+            request.body,
+        );
+        return reply.status(200).send(preferences);
     }
 
 }
