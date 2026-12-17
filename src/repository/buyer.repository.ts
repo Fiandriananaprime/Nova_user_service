@@ -74,54 +74,48 @@ export class BuyerRepository {
         }
     }
 
-    async updatePreferences( userId: string, body: BuyerPreferences): Promise<BuyerPreferences> {
+    async updatePreferences(userId: string, body: BuyerPreferences): Promise<BuyerPreferences> {
       return prisma.$transaction(async (tx) => {
         const { notifications, favoriteCategories, ...preferences } = body;
 
-        if (Object.keys(preferences).length > 0) {
-         await tx.buyerPreferences.update({
-            where: { userId },
-            data: preferences,
-         });
-        }
+        // Settings rows are optional at account creation, so PATCH must create
+        // them on first use instead of assuming they already exist.
+        const updated = await tx.buyerPreferences.upsert({
+          where: { userId },
+          create: { userId, ...preferences },
+          update: preferences,
+        });
 
-         if (notifications) {
-          await tx.buyerNotificationPreferences.update({
-            where: { userId },
-            data: notifications,
-          });
-        }
+        const notificationPreferences = await tx.buyerNotificationPreferences.upsert({
+          where: { userId },
+          create: { userId, ...(notifications ?? {}) },
+          update: notifications ?? {},
+        });
 
-         if (favoriteCategories) {
+        if (favoriteCategories !== undefined) {
           await tx.buyerFavoriteCategory.deleteMany({
-              where: { userId },
-          });
-
-          await tx.buyerFavoriteCategory.createMany({
-              data: favoriteCategories.map((categoryId) => ({
-              userId,
-              categoryId,
-            })),
-          });
-         }
-
-          const updated = await tx.buyerPreferences.findUnique({
             where: { userId },
           });
 
-          const notificationPreferences = await tx.buyerNotificationPreferences.findUnique({
-                where: { userId },
+          if (favoriteCategories.length > 0) {
+            await tx.buyerFavoriteCategory.createMany({
+              data: favoriteCategories.map((categoryId) => ({
+                userId,
+                categoryId,
+              })),
             });
+          }
+        }
 
-            const favorites = await tx.buyerFavoriteCategory.findMany({
-              where: { userId },
-            });
+        const favorites = await tx.buyerFavoriteCategory.findMany({
+          where: { userId },
+        });
 
-          return {
-            ...updated,
-            ...notificationPreferences,
-            favoriteCategories: favorites.map((f) => f.categoryId),
-          };
+        return {
+          ...updated,
+          ...notificationPreferences,
+          favoriteCategories: favorites.map((favorite) => favorite.categoryId),
+        };
       });
     }
 
