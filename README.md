@@ -36,7 +36,8 @@ Profile, privacy, consent, buyer, address, seller, seller activation, and `/inte
 ```bash
 npm ci
 cp .env.example .env
-npx prisma generate
+npx prisma migrate deploy --config=prisma7.config.ts
+npx prisma generate --config=prisma7.config.ts
 npm run dev
 ```
 
@@ -45,7 +46,7 @@ npm run dev
 ```bash
 npm run build
 npm run test:run
-npx prisma migrate deploy
+npx prisma migrate status --config=prisma7.config.ts
 npm start
 ```
 
