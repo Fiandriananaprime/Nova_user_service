@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY prisma ./prisma
 COPY prisma7.config.ts ./
 
-RUN npx prisma generate
+RUN DATABASE_URL="postgresql://postgres:postgres@localhost:5432/nova_build" npx prisma generate --config=prisma7.config.ts
 
 COPY src ./src
 COPY tsconfig.json ./
@@ -47,4 +47,4 @@ COPY --from=build /app/prisma7.config.ts ./prisma7.config.ts
 
 EXPOSE 3002
 
-ENTRYPOINT ["sh", "-c", ": \"${DATABASE_URL:?DATABASE_URL is required}\" && npx prisma db push --schema=prisma/schema.prisma --accept-data-loss && exec node dist/server.js"]
+ENTRYPOINT ["sh", "-c", ": \"${DATABASE_URL:?DATABASE_URL is required}\" && npx prisma migrate deploy --config=prisma7.config.ts && exec node dist/server.js"]
