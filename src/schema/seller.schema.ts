@@ -1,0 +1,23 @@
+export const updateSellerNotificationPreferences = {
+  type: "object",
+  properties: {
+    newOrder: { type: "boolean" },
+    orderCancelled: { type: "boolean" },
+    lowStock: { type: "boolean" },
+    productApproved: { type: "boolean" },
+    productRejected: { type: "boolean" },
+    newReview: { type: "boolean" },
+    payout: { type: "boolean" },
+    sellerAnnouncements: { type: "boolean" },
+    email: { type: "boolean" },
+    push: { type: "boolean" },
+    webPush: { type: "boolean" },
+    sms: { type: "boolean" },
+    returnRequests: { type: "boolean" },
+    payouts: { type: "boolean" },
+    customerMessages: { type: "boolean" },
+    digestTime: { type: ["string", "null"], pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" },
+    doNotDisturbEnd: { type: ["string", "null"], pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" },
+  },
+  additionalProperties: false,
+} as const;
