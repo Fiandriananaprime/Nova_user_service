@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY prisma ./prisma
 COPY prisma7.config.ts ./
 
-RUN npx prisma generate --config=prisma7.config.ts
+RUN DATABASE_URL="postgresql://postgres:postgres@localhost:5432/nova_build" npx prisma generate --config=prisma7.config.ts
 
 COPY src ./src
 COPY tsconfig.json ./
