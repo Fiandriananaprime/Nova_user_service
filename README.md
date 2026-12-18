@@ -59,3 +59,9 @@ Set `DATABASE_URL`, `PORT`, `SERVICE_VERSION`, `GIT_COMMIT`, and the shared `INT
 ## CI
 
 GitHub Actions installs private npm dependencies, generates Prisma Client, builds TypeScript, and runs configured tests. Actions needs read access to private NovaMarket packages.
+
+## Shared contracts
+
+- `@Fiandriananaprime/nova_api_type` is pinned to exact version `2.0.1`.
+- `@Fiandriananaprime/nova_grpc` is pinned to exact version `0.6.1`; canonical protobuf contracts live in `nova_grpc/proto` and no local copy is kept.
+- Verify with `npm test -- --run` and `npm run build`.
