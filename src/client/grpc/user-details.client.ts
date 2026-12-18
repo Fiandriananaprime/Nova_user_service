@@ -1,6 +1,8 @@
 import grpc from "@grpc/grpc-js";
 import protoLoader from "@grpc/proto-loader";
-import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
 
 type BuyerDetailsResponse = {
     orderCount: number;
@@ -47,7 +49,7 @@ type DetailsClient = grpc.Client & {
 };
 
 const packageDefinition = await protoLoader.load(
-    fileURLToPath(new URL("./proto/user-details.proto", import.meta.url)),
+    require.resolve("@Fiandriananaprime/nova_grpc/proto/user-details.proto"),
 );
 const grpcObject = grpc.loadPackageDefinition(packageDefinition);
 const detailsPackage = grpcObject["userdetails"] as unknown as {
